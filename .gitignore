@@ -1,0 +1,46 @@
+# Python build products and local environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Exchange data, model weights, registered inputs and local results
+/data/
+/datasets/
+/work/
+/results/
+*.csv.gz
+config.active.json
+/runtime/
+/runs/
+/outputs/
+/private/
+/archive/
+*.parquet
+*.dbn
+*.dbn.zst
+*.npy
+*.npz
+*.zip
+*.log
+*.xlsx
+
+# Provider credentials and personal overrides
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+secrets*.json

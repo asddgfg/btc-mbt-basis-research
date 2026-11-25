@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "btc-mbt-research"
+version = "1.0.0"
+description = "Minute-level BTC spot and CME Micro Bitcoin futures strategy research."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2,<3", "pandas>=2.2,<3"]
+
+[project.optional-dependencies]
+research = ["pyarrow", "numba", "scipy", "PyWavelets", "hmmlearn", "scikit-learn", "tzdata"]
+test = ["pytest>=8", "pyarrow", "PyWavelets", "tzdata"]
+
+[project.scripts]
+btc-mbt = "btc_mbt.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.setuptools.data-files]
+"share/btc_mbt_research/research" = ["research/*.json"]
+"share/btc_mbt_research/research/accounts" = ["research/accounts/*.py"]
+"share/btc_mbt_research/research/market" = ["research/market/*.py"]
+"share/btc_mbt_research/research/market/liquidity" = ["research/market/liquidity/*.py"]
+"share/btc_mbt_research/research/market/liquidity/native" = ["research/market/liquidity/native/*.py"]
+"share/btc_mbt_research/research/models" = ["research/models/*.py"]
+"share/btc_mbt_research/research/models/replacement" = ["research/models/replacement/*.py"]
+"share/btc_mbt_research/research/protocol" = ["research/protocol/*.json"]
+"share/btc_mbt_research/research/strategies/replacement" = ["research/strategies/replacement/*.py"]
+"share/btc_mbt_research/research/strategies/replacement/forward" = ["research/strategies/replacement/forward/*.py"]
+"share/btc_mbt_research/research/workers/arbitrage" = ["research/workers/arbitrage/*.py"]
+"share/btc_mbt_research/research/workers/fitting" = ["research/workers/fitting/*.py"]
+"share/btc_mbt_research/research/workers/market" = ["research/workers/market/*.py"]
+"share/btc_mbt_research/research/workers/replacement" = ["research/workers/replacement/*.py"]
+"share/btc_mbt_research/research/workers/reporting" = ["research/workers/reporting/*.py"]

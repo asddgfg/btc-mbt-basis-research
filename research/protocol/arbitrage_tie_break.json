@@ -1,0 +1,12 @@
+{
+  "source": "Tie order registered before the 2025 recalibration; applicable only for ties in realised P&L under the actual turnover-based fee.",
+  "registered_priority_when_primary_pnl_ties": {
+    "factor_model": ["core__CS__classical", "core__OHL__learned", "core__OHLC__ols"],
+    "entry_policy": ["spread10", "full", "twap10"],
+    "entry_hurdle_bp": [1, 0, 2],
+    "wave": ["wave__sym4_1", "wave__unrestricted"],
+    "scale": ["scale__rolling", "scale__rolling_centered", "scale__sym4"],
+    "hmm": ["hmm__unrestricted", "hmm__shared"]
+  },
+  "comparison_measure": "Primary realised net P&L in USD. The lower flat-fee scenario recreates the sequential research history independently and has no role in 2026 selection."
+}
