@@ -1,0 +1,1 @@
+"""Monthly signal package."""

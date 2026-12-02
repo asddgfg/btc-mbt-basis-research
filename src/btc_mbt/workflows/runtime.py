@@ -7,8 +7,8 @@ import subprocess
 import sys
 
 from btc_mbt.compat import package_directory
-from btc_mbt.utils.artifacts import read_json
 from .prerequisites import external_roots
+from btc_mbt.utils.artifacts import read_json
 
 
 @dataclass(frozen=True)
@@ -75,12 +75,17 @@ class RunContext:
         if deps_override:
             env["BTC_MBT_DEPS"] = str(deps_override)
         extra = str(dependencies.resolve()) if dependencies.is_dir() else None
+        package_search = [str(self.runtime / "src"), str(package_directory(self.project).parent)]
+        # A migrated v1 snapshot has the original numeric workers but predates
+        # the new activity modules. Its run marker pins the current checkout.
+        marker = self.directory / "run.json"
+        if marker.is_file() and read_json(marker).get("v1_source_sha256"):
+            package_search.reverse()
         env["PYTHONPATH"] = os.pathsep.join(
             filter(
                 None,
                 [
-                    str(self.runtime / "src"),
-                    str(package_directory(self.project).parent),
+                    *package_search,
                     extra,
                     inherited,
                 ],
@@ -101,6 +106,16 @@ class RunContext:
             env=env,
             check=True,
         )
+
+    def workflow_worker(self, relative: str) -> Path:
+        """Resolve a versioned activity entry point for a fresh or migrated run."""
+        path = Path(relative)
+        if path.is_absolute() or path.drive or ".." in path.parts or path.suffix != ".py":
+            raise ValueError(f"Invalid workflow worker path: {relative}")
+        marker = self.directory / "run.json"
+        migrated = marker.is_file() and read_json(marker).get("v1_source_sha256")
+        package = package_directory(self.project) if migrated else self.runtime / "src/btc_mbt"
+        return package / "workflows" / path
 
     def worker(self, script: str, *args: str) -> None:
         """Execute a study worker via its absolute filename, avoiding import-name collisions."""

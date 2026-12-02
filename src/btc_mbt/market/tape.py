@@ -55,6 +55,12 @@ def make_market(base, coinbase, dest, stop=None, preview=False, *, coverage_audi
     if stop:
         clock = clock.loc[clock.index < pd.Timestamp(stop, tz="UTC")]
     mapping, bridges = contract_chain(meta, contracts, clock, ends)
+    write_paired_tape(coinbase, dest, contracts, clock, mapping, bridges)
+    return mapping, bridges
+
+
+def write_paired_tape(coinbase, dest, contracts, clock, mapping, bridges):
+    """Align the selected outright and spot trades on the previously certified market clock."""
     out = clock.join(mapping, on="session_end_date")
     for field in ("contract", "signal_offset", "signal_segment_id", "expiry"):
         out[field] = out[field].ffill().fillna(mapping.iloc[0][field])
@@ -93,4 +99,3 @@ def make_market(base, coinbase, dest, stop=None, preview=False, *, coverage_audi
         tmp = path.with_suffix(".part")
         frame.to_parquet(tmp, index=True, compression="zstd")
         os.replace(tmp, path)
-    return mapping, bridges

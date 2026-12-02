@@ -1,15 +1,37 @@
 """Materialize a private source tree for research engines with location-relative imports."""
 
 import hashlib
+from contextlib import contextmanager
 import json
 import os
 import shutil
 import sysconfig
 from pathlib import Path, PurePosixPath
-from tempfile import TemporaryDirectory
+from uuid import uuid4
 from zipfile import ZipFile
 
 from btc_mbt.utils.artifacts import read_json, sha256_file
+
+
+@contextmanager
+def staging_directory(parent: Path, prefix: str):
+    """Give an atomic publication directory the same inherited access as its run.
+
+    On Windows, mkdtemp uses an owner-only ACL that survives a rename and
+    prevents the interactive user from resuming a run created by a worker.
+    """
+    parent = parent.resolve(strict=True)
+    stage = parent / (prefix + uuid4().hex)
+    if stage.parent != parent:
+        raise ValueError("Staging must stay directly under the run directory")
+    stage.mkdir()
+    try:
+        yield stage
+    finally:
+        if stage.exists():
+            if stage.resolve().parent != parent or stage.resolve() != stage:
+                raise ValueError("Staging path was redirected during execution")
+            shutil.rmtree(stage)
 
 
 def project_directory() -> Path:
@@ -95,7 +117,7 @@ def materialize_sources(project_root: Path, destination: Path) -> Path:
     if destination.exists() and (not destination.is_dir() or any(destination.iterdir())):
         raise FileExistsError(f"Runtime directory already contains files: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".btc-sources-", dir=destination.parent) as scratch:
+    with staging_directory(destination.parent, ".btc-sources-") as scratch:
         staged = Path(scratch) / "runtime"
         staged.mkdir()
         _write_snapshot(archive, staged)

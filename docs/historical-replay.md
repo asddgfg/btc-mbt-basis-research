@@ -23,10 +23,27 @@ In PowerShell, after configuring the environment variables above, set `$workspac
 ```powershell
 btc-mbt run --workspace $workspace --run-dir $run --through market
 btc-mbt status --workspace $workspace --run-dir $run
+btc-mbt status --workspace $workspace --run-dir $run --tasks
 btc-mbt run --workspace $workspace --run-dir $run
 ```
 
-A stage receipt identifies the generated artifacts and allows an interrupted run to resume. The two frozen policies are checked before replay. Final monthly comparisons are written under `$run/results`.
+Each workflow definition orders its activities and child workflows. Activities perform I/O and run the research workers. The local executor validates completion records before resuming an interrupted run. Use `btc-mbt plan` to obtain the path accepted by `--through`. The two frozen policies are checked before replay. Final monthly comparisons are written under `$run/results`. [Temporal workflow model](https://docs.temporal.io/workflows), [activities](https://docs.temporal.io/activities), [child workflows](https://docs.temporal.io/child-workflows)
+
+### Source data
+
+The raw-data workflow supports acquisition from the registered archive and online retrieval from Coinbase and Massive. Both modes need the registered contract universe, trading schedules and licensed Databento supplements from the workspace. Set `MASSIVE_API_KEY` for online access to all named CME contracts in the sample. The account must have the applicable historical data entitlements.
+
+```powershell
+btc-mbt plan --workflow download-raw --workspace $workspace
+$raw = Join-Path $workspace "work/btc_mbt_runs/raw_archive"
+btc-mbt download-raw --workspace $workspace --out $raw --source archive
+$clean = Join-Path $workspace "work/btc_mbt_runs/cleaned_minutes"
+btc-mbt plan --workflow clean-data
+btc-mbt clean-data --raw-data $raw --out $clean
+btc-mbt run --workspace $workspace --run-dir $run --raw-data $raw --through market
+```
+
+For a new acquisition, use a new output directory and select `--source network`. Supply another licensed Databento export with `--databento-dir`. The sealed data bundle identifies its source partitions and checksums. The remaining historical study still needs its reference workspaces and ledgers. Revisions to provider data can cause the strict market comparison to fail.
 
 With previously sealed native ledgers, the report can also be rebuilt independently:
 

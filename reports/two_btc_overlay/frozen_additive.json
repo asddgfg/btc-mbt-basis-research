@@ -1,0 +1,65 @@
+{
+  "type": "externally funded additional long MBT, no BTC sale",
+  "unlimited_funding": true,
+  "external_usd": null,
+  "initial_btc": 2,
+  "sizing": "twap10",
+  "extra_bp": 1,
+  "factor": "CS",
+  "model": "classical",
+  "wave": "haar1",
+  "scale": null,
+  "hmm": "VEA2",
+  "decisions": [
+    {
+      "stage": "liquidity with OLS",
+      "selected": "CS",
+      "incremental_usd": -11302.400000000007,
+      "ties": [
+        "CS"
+      ]
+    },
+    {
+      "stage": "estimator",
+      "selected": "classical",
+      "incremental_usd": -7613.600000000004,
+      "ties": [
+        "classical"
+      ]
+    },
+    {
+      "stage": "entry",
+      "selected": "1bp_twap10",
+      "incremental_usd": -6696.080000000058,
+      "ties": [
+        "1bp_twap10"
+      ]
+    },
+    {
+      "stage": "wavelet",
+      "selected": "haar1",
+      "incremental_usd": -5988.5600000000395,
+      "ties": [
+        "haar1"
+      ]
+    },
+    {
+      "stage": "scale",
+      "selected": "unrestricted",
+      "incremental_usd": -5988.5600000000395,
+      "ties": [
+        "unrestricted"
+      ]
+    },
+    {
+      "stage": "hmm",
+      "selected": "VEA2",
+      "incremental_usd": -5358.960000000005,
+      "ties": [
+        "VEA2"
+      ]
+    }
+  ],
+  "deployment": "passive",
+  "candidates_sha256": "d0fe37fdfd35eed9f527075eeff8011099dbe3014a5a70a22279fff7f45fabb7"
+}

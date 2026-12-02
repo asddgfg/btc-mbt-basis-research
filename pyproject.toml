@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "btc-mbt-research"
-version = "1.0.0"
+version = "1.1.0"
 description = "Minute-level BTC spot and CME Micro Bitcoin futures strategy research."
 readme = "README.md"
 requires-python = ">=3.12"

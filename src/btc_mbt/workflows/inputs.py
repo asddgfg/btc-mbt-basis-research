@@ -66,10 +66,16 @@ INPUTS = (
 )
 
 
-def input_inventory(workspace: Path) -> list[Path]:
+def input_inventory(workspace: Path, raw_inputs: dict[Path, Path] | None = None) -> list[Path]:
     """Resolve each required family before creating the first destination file."""
     files = set()
     for pattern in INPUTS:
+        if raw_inputs is not None and pattern.startswith((f"{BTC}/combined/", f"{BTC}/coinbase/")):
+            selected = [p for p in raw_inputs if p.match(pattern)]
+            if not selected:
+                raise FileNotFoundError(f"Verified bundle lacks required raw family: {pattern}")
+            files.update(selected)
+            continue
         matches = [p for p in workspace.glob(pattern) if p.is_file()]
         if not matches:
             raise FileNotFoundError(f"Required research input is missing: {workspace / pattern}")
@@ -77,10 +83,13 @@ def input_inventory(workspace: Path) -> list[Path]:
     return sorted(files)
 
 
-def stage_inputs(workspace: Path, runtime: Path, paths: list[Path]) -> None:
+def stage_inputs(
+    workspace: Path, runtime: Path, paths: list[Path], raw_inputs: dict[Path, Path] | None = None
+) -> None:
     """Mount input-only files by hard link on the same volume, or copy across volumes."""
     for relative in paths:
-        source, target = workspace / relative, runtime / relative
+        source = (raw_inputs or {}).get(relative, workspace / relative)
+        target = runtime / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists():
             raise FileExistsError(f"An input would overwrite staged source: {relative}")

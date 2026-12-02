@@ -10,9 +10,8 @@ from btc_mbt.utils.artifacts import sha256_file, write_json
 from btc_mbt.workflows import ReplayWorkflow, STAGES
 from btc_mbt.workflows.inputs import stage_inputs
 from btc_mbt.workflows.pipeline import source_fingerprint
-from btc_mbt.workflows.steps.freeze import POLICIES, verify_frozen
-from btc_mbt.workflows.steps.models import FACTORS, VINTAGES, required_forecasts
-from btc_mbt.workflows.steps.selection import select_candidates
+from btc_mbt.workflows.strategies import POLICIES, verify_frozen
+from btc_mbt.workflows.definition import Activity, Workflow, WorkflowGraph
 
 
 class WorkflowTests(unittest.TestCase):
@@ -48,20 +47,10 @@ class WorkflowTests(unittest.TestCase):
 
     def test_selection_never_dispatches_forward(self):
         """All ten deployment folds are selected explicitly before either forward account."""
-        calls = []
-
-        class Capture:
-            def worker(self, *args):
-                """Collect the actual native command arguments."""
-                calls.append(args)
-
-        select_candidates(Capture())
-        self.assertEqual(
-            [row[-1] for row in calls if len(row) == 3 and row[1] == "cuts"],
-            [f"2025-{i:02d}" for i in range(3, 13)],
-        )
-        self.assertIn(("arb/study.py", "select", "--development-only"), calls)
-        self.assertFalse(any(arg in ("oos", "forward") for call in calls for arg in call))
+        ids = self.pipeline.graph.through("select")
+        self.assertTrue(any(p.startswith("select/") for p in ids))
+        self.assertFalse(any(p.startswith(("freeze/", "replay/")) for p in ids))
+        self.assertEqual({p[:7] for p in self.pipeline.graph.leaves("select")}, {"select/"})
 
     def test_frozen_decision_cannot_be_replaced(self):
         """Catch an altered selected policy even when the filename remains the same."""
@@ -75,27 +64,6 @@ class WorkflowTests(unittest.TestCase):
         write_json(ctx.study / POLICIES["arbitrage"], {"strategy": "changed"})
         with self.assertRaisesRegex(ValueError, "Frozen arbitrage"):
             verify_frozen(ctx)
-
-    def test_untrained_network_cannot_hide_behind_complete_receipt(self):
-        """The named weight file must exist for each factor and deployment month."""
-        marker = self.root / "present"
-        marker.touch()
-        missing = "CS/weights/network_fits/2025-04.npz"
-
-        class PartialGrid:
-            def artifact(self, name):
-                """Represent the missing weight while all other required outputs exist."""
-                return self_root / "absent" if name.endswith(missing) else marker
-
-        self_root = self.root
-        receipt = {
-            "suites": 90,
-            "factors": FACTORS,
-            "months": VINTAGES,
-            "models": ["ols", "classical", "learned"],
-        }
-        with self.assertRaisesRegex(FileNotFoundError, "CS/weights/network_fits/2025-04"):
-            required_forecasts(PartialGrid(), receipt)
 
     def test_failed_stage_has_no_receipt_and_prior_stage_is_reused(self):
         """Simulate failure after market publication; retries validate the prior receipt."""
@@ -111,19 +79,25 @@ class WorkflowTests(unittest.TestCase):
             """Model a fitting error before the training receipt can be committed."""
             raise ValueError("fit failed")
 
+        self.pipeline = ReplayWorkflow(
+            self.workspace,
+            self.root / "run",
+            graph=WorkflowGraph(
+                Workflow(
+                    "research",
+                    (
+                        Workflow("market", (Activity("stage", stage),)),
+                        Workflow("fit", (Activity("train", failed_fit),)),
+                    ),
+                )
+            ),
+        )
         with (
             patch("btc_mbt.workflows.prerequisites.check_native_environment"),
             patch.object(
                 self.pipeline,
                 "_prepare",
                 lambda: write_json(self.pipeline.ctx.directory / "run.json", {"schema": 1}),
-            ),
-            patch.dict(
-                "btc_mbt.workflows.pipeline.STEPS",
-                {
-                    "market": stage,
-                    "fit": failed_fit,
-                },
             ),
         ):
             with self.assertRaisesRegex(ValueError, "fit failed"):

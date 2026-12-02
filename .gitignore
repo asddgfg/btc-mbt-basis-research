@@ -19,6 +19,7 @@ Thumbs.db
 # Exchange data, model weights, registered inputs and local results
 /data/
 /datasets/
+/inputs/
 /work/
 /results/
 *.csv.gz
